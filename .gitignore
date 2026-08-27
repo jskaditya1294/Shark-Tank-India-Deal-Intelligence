@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Tooling caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets — .env.example is committed, .env is never committed
+.env
+
+# Data. Per the spec: raw/ and interim/ are regenerable, reference/ is
+# hand-curated and MUST be committed (it holds our conflict resolutions).
+data/raw/
+data/interim/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

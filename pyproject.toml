@@ -1,0 +1,98 @@
+[project]
+name = "sti"
+version = "0.1.0"
+description = "Shark Tank India Deal Intelligence — grounded QA and calibrated outcome prediction"
+readme = "README.md"
+requires-python = ">=3.11"
+
+# Direct dependencies only — what we deliberately chose.
+# Everything these drag in is resolved and pinned in uv.lock.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic-settings>=2.6",
+    "psycopg[binary]>=3.2",
+]
+
+# Dev-only tools. Not installed when the package is used as a library,
+# but `uv sync` installs them by default for local work and CI.
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "httpx>=0.28",  # required by fastapi's TestClient
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# We use a src/ layout: the package lives at src/sti, not ./sti.
+# This forces tests to import the *installed* package rather than
+# accidentally picking up the local folder — so tests exercise what
+# actually ships.
+[tool.hatch.build.targets.wheel]
+packages = ["src/sti"]
+
+
+# ---------------------------------------------------------------------------
+# ruff — formatter + linter. Replaces black, isort, flake8, and pyupgrade.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes — undefined names, unused imports
+    "I",    # isort — import ordering
+    "N",    # pep8-naming
+    "UP",   # pyupgrade — use modern syntax
+    "B",    # flake8-bugbear — likely bugs, e.g. mutable default args
+    "A",    # flake8-builtins — don't shadow `id`, `list`, `type`
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "PTH",  # flake8-use-pathlib — os.path.join -> Path
+    "RUF",  # ruff's own rules
+]
+# The formatter owns line length; the linter complaining about it too is noise.
+ignore = ["E501"]
+
+
+# ---------------------------------------------------------------------------
+# mypy — static type checking, strict from day one.
+#
+# strict = true turns on ~15 flags at once, the important ones being:
+#   disallow_untyped_defs      every function needs annotations
+#   disallow_any_generics      `list` alone is an error; use `list[str]`
+#   warn_return_any            returning Any from a typed function is flagged
+#   no_implicit_optional       `x: str = None` is an error; say `str | None`
+#   strict_equality            comparing incompatible types is an error
+#
+# The payoff for this project: `confidence: float | None` becomes
+# unignorable. Every consumer is forced to handle the None case, which
+# makes "no hardcoded confidence constants" a machine-enforced rule
+# rather than something we have to remember.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "tests"]
+# Nicer error output — shows the offending line and the rule name,
+# so you can look up *why* something is an error.
+pretty = true
+show_error_codes = true
+
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# -q       quiet: one char per test instead of a line
+# --strict-markers   a typo'd @pytest.mark.slwo is an error, not a silent no-op
+addopts = "-q --strict-markers"
