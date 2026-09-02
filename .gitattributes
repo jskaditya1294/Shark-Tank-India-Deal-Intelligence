@@ -1,0 +1,31 @@
+# Line endings.
+#
+# This file is committed, so it governs every clone — unlike core.autocrlf,
+# which is per-machine config that collaborators may have set differently.
+#
+# The stack is Linux end to end: Postgres in a container, CI on Ubuntu,
+# Make recipes running under bash. The only Windows participant is the
+# editor, and every modern editor handles LF fine. So: LF everywhere.
+
+# Normalize all text to LF, in the repo AND in the working directory.
+* text=auto eol=lf
+
+# Files that genuinely require CRLF to work on Windows.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binaries — never apply line-ending translation. Without these, git can
+# "normalize" bytes inside an image or parquet file and corrupt it.
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.pdf     binary
+*.parquet binary
+*.xlsx    binary
+*.zip     binary
+*.gz      binary
+
+# Generated — collapse in diffs and exclude from language statistics.
+uv.lock linguist-generated=true

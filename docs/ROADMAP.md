@@ -31,9 +31,9 @@ Build the ruler before the thing it measures.
 | Chunk | What | Status |
 |---|---|---|
 | 1a | Repo skeleton, uv + lockfile, ruff / mypy strict / pytest, smoke test | ✅ done |
-| 1b | `docker-compose.yml` (Postgres + pgvector, healthchecked), `Makefile`, `config.py`, `.env.example` — `make up` starts working | next |
-| 2 | The agent contract, then the always-refuse dumb baseline | |
-| 3 | Golden set JSON format + M0 stub set + metrics module (accuracy, coverage, refusal precision / recall) with hand-computed unit tests | |
+| 1b | `docker-compose.yml` (Postgres + pgvector, healthchecked), `Makefile`, `config.py`, `.env.example`, `.gitattributes` — `make up` works | ✅ done |
+| 2 | The agent contract, then the always-refuse dumb baseline | ✅ done |
+| 3 | Golden set JSON format + M0 stub set + metrics module (accuracy, coverage, refusal precision / recall) with hand-computed unit tests | next |
 | 4 | Eval runner + markdown report + `schema.sql` containing one table (`eval_run`) | |
 | 5 | FastAPI `/health` + test, GitHub Actions CI, run the full acceptance | |
 
@@ -186,3 +186,5 @@ while M1's acceptance criteria are unmet.
 | Date | Change |
 |---|---|
 | 2026-08-25 | Initial roadmap. M0 chunk 1a complete. |
+| 2026-08-27 | M0 chunk 1b complete. `.gitattributes` added to 1b's scope (LF pinned before the Makefile arrived). Measured: cold `make up` ~55s (image pull), warm ~7s, healthy at ~5.5s after container start. |
+| 2026-08-27 | M0 chunk 2 complete. **Deviation from spec M3:** numeric claims are *declared* by the drafting model, not extracted from the draft by the verifier — see `LEARNING_NOTES.md` M0.7. `undeclared_numbers()` guards the hole this opens. Contract lives at `src/sti/contracts.py` (top level, not under `agent/`) because `eval/` and `api/` depend on it too. Open policy question for M3: whether season/episode numbers must be declared. Agent protocol is synchronous; async is an open M3 decision if the eval runner needs to fan out. |

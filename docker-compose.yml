@@ -1,0 +1,68 @@
+# Milestone 0 runs Postgres and nothing else.
+#
+# FalkorDB joins at M1 (nothing to project into it before then), tracing at M3
+# (M0-M2 make no LLM calls), Redis at M5. On a 7.8 GB machine every service
+# that isn't here yet is one fewer way for `make up` to fail.
+#
+# No `version:` key — it was deprecated in Compose v2 and now emits a warning.
+
+name: sti
+
+services:
+  postgres:
+    # Postgres 16 with pgvector already compiled in. Building our own image
+    # FROM postgres:16 would mean a compile step and a slower `make up` to
+    # reach an image that is already published and maintained.
+    #
+    # Pinned to :pg16, never :latest — `latest` means a clone next year
+    # silently gets a different major version than the schema was written for.
+    image: pgvector/pgvector:pg16
+    container_name: sti-postgres
+
+    # Read from .env by Compose. Postgres's own entrypoint uses these on
+    # first boot to create the superuser and the initial database.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    # host:container. Without this line Postgres runs fine and is completely
+    # unreachable from Windows. Isolation is the default; this is the
+    # deliberate exception. Change the left number in .env if 5432 is taken.
+    ports:
+      - "${POSTGRES_PORT}:5432"
+
+    # Everything a container writes to its own filesystem dies with the
+    # container. A named volume lives outside that lifecycle:
+    #
+    #   docker compose down      -> container gone, data survives
+    #   docker compose down -v   -> data destroyed too (the "start clean" button)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    # Docker reports "Up" ~200ms after start. Postgres needs several seconds
+    # more to finish initdb and accept connections. Anything that connects in
+    # that gap gets "connection refused" — intermittently, depending on how
+    # busy the machine is, which makes it look like an application bug.
+    #
+    # This check closes that gap. `docker compose up --wait` blocks until it
+    # passes, so when `make up` returns, connecting is genuinely safe.
+    healthcheck:
+      # CMD-SHELL runs the string through sh inside the container so the
+      # variables expand there. The $$ escapes Compose's own substitution
+      # pass — we want the shell in the container to expand these, not
+      # Compose to expand them on the host (which would yield empty strings).
+      #
+      # -d matters: without it pg_isready reports success as soon as the
+      # SERVER is up, even if our database doesn't exist yet.
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      # Grace window. Failures during initdb don't count toward `retries`,
+      # they just mean "not ready yet". Omitting this is why healthchecks
+      # spuriously fail on cold starts.
+      start_period: 30s
+
+volumes:
+  pgdata:
